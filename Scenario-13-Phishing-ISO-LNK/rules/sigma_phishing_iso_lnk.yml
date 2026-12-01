@@ -1,0 +1,33 @@
+title: Explorer or Office Spawning Shell with Suspicious Indicators
+id: c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e13
+status: experimental
+description: Detects explorer.exe or Office applications spawning command or PowerShell processes with hidden, download, or encoded execution indicators.
+author: Ahmad Alqassab
+date: 2026/12/1
+references:
+  - https://github.com/AHMAD9ALKASAB/SOC-Incident-Reports
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection_parent:
+    - ParentImage: 'C:\Windows\explorer.exe'
+    - ParentImage|startswith: 'C:\Program Files\Microsoft Office'
+  selection_shell:
+    - Image: 'C:\Windows\System32\cmd.exe'
+    - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+  selection_cmdline:
+    CommandLine|contains:
+      - '-w hidden'
+      - 'Invoke-WebRequest'
+      - 'DownloadString'
+      - 'FromBase64String'
+      - '-enc'
+      - '-EncodedCommand'
+  condition: selection_parent and selection_shell and selection_cmdline
+falsepositives:
+  - Legitimate administrative or automated tasks matching these patterns.
+level: high
+tags:
+  - attack.initial_access
+  - attack.execution
